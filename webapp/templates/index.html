@@ -1,0 +1,1812 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phân Loại Email Rác — Cây Quyết Định ID3</title>
+<style>
+  :root {
+    --navy: #0f172a;
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --primary-soft: #eff6ff;
+    --green: #16a34a;
+    --green-soft: #f0fdf4;
+    --red: #dc2626;
+    --red-soft: #fef2f2;
+    --amber: #d97706;
+    --amber-soft: #fffbeb;
+    --bg: #f5f7fb;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --radius: 12px;
+    --shadow: 0 1px 2px rgba(15,23,42,.04), 0 4px 16px rgba(15,23,42,.04);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  header {
+    background: var(--navy);
+    color: #fff;
+    padding: 13px 24px;
+  }
+  .header-inner {
+    max-width: 1180px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap;
+  }
+  .brand h1 { font-size: 1.15rem; font-weight: 700; letter-spacing: -.2px; }
+  .brand p { font-size: .78rem; color: #94a3b8; margin-top: 1px; }
+  .status-pills { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 11px; border-radius: 999px;
+    font-size: .76rem; font-weight: 600;
+    background: rgba(255,255,255,.08);
+    border: 1px solid rgba(255,255,255,.14);
+    color: #cbd5e1;
+  }
+  .pill .dot { width: 7px; height: 7px; border-radius: 50%; background: #94a3b8; }
+  .pill.ready { background: rgba(22,163,74,.22); border-color: rgba(74,222,128,.38); color: #bbf7d0; }
+  .pill.ready .dot { background: #4ade80; }
+
+  .nav-bar {
+    background: #fff; border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 20;
+  }
+  .stepper {
+    max-width: 1180px; margin: 0 auto;
+    display: grid; grid-template-columns: repeat(4, 1fr);
+  }
+  @media(max-width: 780px) { .stepper { grid-template-columns: repeat(2, 1fr); } }
+  .step-tab {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 16px; border: none; background: transparent;
+    cursor: pointer; text-align: left;
+    border-bottom: 2.5px solid transparent;
+    color: var(--muted); transition: background .15s, color .15s;
+  }
+  .step-tab:hover { background: #f8fafc; color: var(--text); }
+  .step-tab.active { border-bottom-color: var(--primary); color: var(--primary); background: #fafcff; }
+  .step-num {
+    width: 26px; height: 26px; flex-shrink: 0; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: .8rem; background: #e2e8f0; color: #475569;
+  }
+  .step-tab.active .step-num { background: var(--primary); color: #fff; }
+  .step-tab.done .step-num { background: var(--green); color: #fff; }
+  .step-title { font-size: .86rem; font-weight: 700; display: block; }
+  .step-sub { font-size: .73rem; color: var(--muted); display: block; }
+
+  .container { max-width: 1180px; margin: 0 auto; padding: 20px 20px 44px; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); box-shadow: var(--shadow);
+    padding: 20px 22px; margin-bottom: 18px;
+  }
+  .section-head {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap; margin-bottom: 14px;
+  }
+  .section-head h2 { font-size: 1.05rem; font-weight: 700; color: var(--navy); }
+  .section-sub { font-size: .83rem; color: var(--muted); margin-top: 2px; }
+
+  .source-bar {
+    display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
+    justify-content: space-between;
+  }
+  .seg-group {
+    display: inline-flex; gap: 6px; flex-wrap: wrap;
+    background: #f1f5f9; padding: 4px; border-radius: 10px;
+  }
+  .seg-btn {
+    padding: 8px 14px; border-radius: 8px; border: none;
+    background: transparent; cursor: pointer;
+    font-size: .84rem; font-weight: 600; color: #475569;
+    transition: background .15s, color .15s, box-shadow .15s;
+  }
+  .seg-btn:hover { color: var(--navy); }
+  .seg-btn.active {
+    background: #fff; color: var(--primary);
+    box-shadow: 0 1px 3px rgba(15,23,42,.08);
+  }
+
+  details.quiet {
+    margin-top: 12px; border-top: 1px solid #f1f5f9; padding-top: 10px;
+    font-size: .82rem; color: #475569;
+  }
+  details.quiet summary {
+    cursor: pointer; font-weight: 600; color: var(--muted);
+    list-style: none; display: inline-flex; align-items: center; gap: 6px;
+  }
+  details.quiet summary:hover { color: var(--primary); }
+  details.quiet summary::before { content: "▸"; font-size: .78rem; transition: transform .15s; }
+  details.quiet[open] summary::before { transform: rotate(90deg); }
+  .details-body {
+    margin-top: 10px; background: #f8fafc; border: 1px solid var(--border);
+    border-radius: 9px; padding: 12px 14px; line-height: 1.6;
+  }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-eval { display: grid; grid-template-columns: 0.92fr 1.08fr; gap: 18px; align-items: start; }
+  .grid-path { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 18px; align-items: start; }
+  @media(max-width: 860px) { .grid-2, .grid-eval, .grid-path { grid-template-columns: 1fr; } }
+
+  label.field-lbl { display: block; font-size: .8rem; font-weight: 600; color: #475569; margin-bottom: 5px; }
+  input[type=text], input[type=number], select, textarea {
+    width: 100%; padding: 8px 11px;
+    border: 1.5px solid #cbd5e1; border-radius: 8px;
+    font-size: .86rem; font-family: inherit; color: var(--text); background: #fff;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none; border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(37,99,235,.12);
+  }
+  textarea { resize: vertical; min-height: 112px; line-height: 1.55; }
+
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 8px 15px; border-radius: 8px;
+    font-size: .85rem; font-weight: 600; cursor: pointer;
+    border: 1.5px solid transparent; text-decoration: none;
+    transition: background .15s, border-color .15s, transform .1s;
+    white-space: nowrap;
+  }
+  .btn:active { transform: scale(.98); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+  .btn-green { background: var(--green); color: #fff; }
+  .btn-green:hover:not(:disabled) { background: #15803d; }
+  .btn-outline { background: #fff; color: #334155; border-color: #cbd5e1; }
+  .btn-outline:hover:not(:disabled) { background: #f8fafc; border-color: #94a3b8; }
+  .btn-outline.active,
+  .btn-outline.active:hover:not(:disabled) { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .btn-sm { padding: 5px 10px; font-size: .78rem; }
+
+  .spinner {
+    display: none; width: 15px; height: 15px;
+    border: 2.5px solid rgba(255,255,255,.35);
+    border-top-color: #fff; border-radius: 50%;
+    animation: spin .7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .alert {
+    padding: 10px 14px; border-radius: 9px; margin-bottom: 14px;
+    font-size: .84rem; display: none;
+  }
+  .alert-err { background: var(--red-soft); color: var(--red); border: 1px solid #fecaca; }
+  .alert-ok  { background: var(--green-soft); color: #166534; border: 1px solid #bbf7d0; }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+  @media(max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+  .kpi {
+    background: #f8fafc; border: 1px solid var(--border);
+    border-radius: 10px; padding: 13px 14px;
+  }
+  .kpi .lbl { font-size: .76rem; color: var(--muted); font-weight: 600; }
+  .kpi .val { font-size: 1.45rem; font-weight: 800; color: var(--navy); margin-top: 2px; }
+  .kpi .sub { font-size: .74rem; color: var(--muted); margin-top: 2px; }
+  .kpi.blue .val { color: var(--primary); }
+  .kpi.green .val { color: var(--green); }
+  .kpi.orange .val { color: #ea580c; }
+  .kpi.red .val { color: var(--red); }
+
+  .tabs-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; flex-wrap: wrap;
+    border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 14px;
+  }
+  .sub-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .sub-tab {
+    padding: 7px 13px; border-radius: 8px; border: 1px solid transparent;
+    background: #f1f5f9; cursor: pointer;
+    font-size: .82rem; font-weight: 600; color: #475569;
+  }
+  .sub-tab:hover { background: #e2e8f0; color: var(--navy); }
+  .sub-tab.active { background: var(--primary); color: #fff; }
+
+  .toolbar {
+    display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+    justify-content: space-between; margin-bottom: 10px;
+  }
+  .ctrl-group { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .ctrl-select {
+    width: auto !important; padding: 5px 10px !important;
+    font-size: .79rem !important; border-radius: 7px !important;
+  }
+
+  .tbl-wrap { overflow: auto; border: 1px solid var(--border); border-radius: 9px; }
+  table { width: 100%; border-collapse: collapse; font-size: .81rem; }
+  th {
+    background: #f8fafc; color: #334155; padding: 9px 10px;
+    text-align: center; font-weight: 700;
+    border-bottom: 1.5px solid var(--border); white-space: nowrap;
+    position: sticky; top: 0; z-index: 2;
+  }
+  td { padding: 8px 10px; text-align: center; border-bottom: 1px solid #f1f5f9; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #f8fafc; }
+  tr.best-row td { background: #fefce8; font-weight: 600; }
+
+  .title-cell { text-align: left !important; max-width: 240px; white-space: normal; font-weight: 600; color: var(--navy); line-height: 1.4; }
+  .text-cell { text-align: left !important; max-width: 360px; white-space: normal; color: #334155; line-height: 1.42; }
+
+  .badge {
+    display: inline-block; padding: 2px 8px; border-radius: 999px;
+    font-size: .73rem; font-weight: 700; white-space: nowrap;
+  }
+  .b-spam { background: var(--red-soft); color: var(--red); border: 1px solid #fecaca; }
+  .b-ham  { background: var(--green-soft); color: #15803d; border: 1px solid #bbf7d0; }
+  .b-tp, .b-tn { background: var(--green-soft); color: #15803d; }
+  .b-fp { background: var(--red-soft); color: var(--red); }
+  .b-fn { background: var(--amber-soft); color: var(--amber); }
+
+  .pager {
+    display: flex; gap: 8px; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; margin-top: 10px; font-size: .8rem; color: var(--muted);
+  }
+
+  .chip-bar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+  .chip {
+    padding: 5px 11px; border-radius: 999px; border: 1px solid #cbd5e1;
+    background: #fff; font-size: .78rem; font-weight: 600; cursor: pointer; color: #475569;
+  }
+  .chip:hover { background: #f1f5f9; }
+  .chip.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+
+  .tree-breadcrumbs {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 10px; font-size: .79rem;
+  }
+  .crumb-btn {
+    padding: 3px 10px; border-radius: 999px; border: 1px solid #bfdbfe;
+    background: #eff6ff; color: var(--primary); font-weight: 600; cursor: pointer; font-size: .77rem;
+  }
+  .crumb-btn:hover { background: #dbeafe; }
+
+  .tree-legend {
+    display: flex; gap: 14px; flex-wrap: wrap; align-items: center;
+    font-size: .77rem; color: var(--muted); margin-bottom: 10px;
+  }
+  .leg-item { display: inline-flex; align-items: center; gap: 5px; }
+  .leg-dot { width: 11px; height: 11px; border-radius: 3px; border: 1.5px solid; display: inline-block; }
+
+  .svg-canvas-wrap {
+    border: 1px solid var(--border); border-radius: 10px;
+    background: #fcfdff; padding: 14px;
+    overflow-x: auto; text-align: center;
+  }
+  .svg-canvas-wrap svg { display: block; margin: 0 auto; height: auto; }
+  .svg-clickable { cursor: pointer; }
+  .svg-clickable:hover rect { filter: brightness(0.95); stroke: var(--primary); stroke-width: 2.2; }
+
+  .rule-card {
+    background: #f8fafc; border: 1px solid var(--border); border-left: 3.5px solid var(--primary);
+    border-radius: 8px; padding: 9px 13px; margin-bottom: 8px; font-size: .82rem; line-height: 1.55;
+  }
+  .rule-card.spam { border-left-color: var(--red); background: #fff9f9; }
+  .rule-card.ham  { border-left-color: var(--green); background: #f7fef9; }
+  .kw-if { color: #b91c1c; font-weight: 800; }
+  .kw-and { color: #1d4ed8; font-weight: 700; }
+  .kw-then { color: #15803d; font-weight: 800; }
+
+  .verdict-box {
+    padding: 16px 20px; border-radius: 10px; margin-bottom: 16px;
+    border: 1.5px solid var(--border);
+  }
+  .verdict-box.spam { background: var(--red-soft); border-color: #fca5a5; }
+  .verdict-box.ham  { background: var(--green-soft); border-color: #86efac; }
+  .verdict-top {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; flex-wrap: wrap;
+  }
+  .verdict-box .big { font-size: 1.35rem; font-weight: 800; }
+  .verdict-box.spam .big { color: var(--red); }
+  .verdict-box.ham  .big { color: #15803d; }
+  .verdict-rule {
+    margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(15,23,42,.12);
+    font-size: .84rem; color: #1e293b; line-height: 1.55;
+  }
+
+  .meta-line {
+    font-size: .82rem; color: #475569; margin-bottom: 12px;
+    display: flex; gap: 14px; flex-wrap: wrap; align-items: center;
+  }
+
+  .chart-wrap { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; align-items: flex-start; }
+  .chart-wrap img { max-width: 100%; border-radius: 9px; border: 1px solid var(--border); }
+
+  .email-preview-box {
+    background: #f8fafc; border: 1px solid var(--border); border-left: 3.5px solid var(--primary);
+    border-radius: 8px; padding: 11px 14px; margin-bottom: 14px; font-size: .83rem; line-height: 1.55;
+  }
+
+  .modal-bg {
+    display: none; position: fixed; inset: 0; background: rgba(15,23,42,.55);
+    z-index: 60; align-items: center; justify-content: center; padding: 18px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    background: #fff; border-radius: 12px; max-width: 860px; width: 100%;
+    max-height: 90vh; overflow-y: auto; padding: 20px 22px;
+    box-shadow: 0 20px 50px rgba(0,0,0,.25);
+  }
+  .modal.wide { max-width: 95vw; }
+
+  .hidden { display: none !important; }
+  footer { text-align: center; color: var(--muted); font-size: .78rem; padding: 8px 0 24px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <h1>Phân Loại Email Rác — Cây Quyết Định ID3</h1>
+      <p>Thuật toán ID3 tự cài đặt 100% (Entropy &amp; Information Gain · Không dùng scikit-learn)</p>
+    </div>
+    <div class="status-pills">
+      <div class="pill" id="pillData"><span class="dot"></span><span id="pillDataText">Chưa nạp dữ liệu</span></div>
+      <div class="pill" id="pillModel"><span class="dot"></span><span id="pillModelText">Chưa huấn luyện</span></div>
+    </div>
+  </div>
+</header>
+
+<nav class="nav-bar">
+  <div class="stepper">
+    <button class="step-tab active" id="tab-1" onclick="goStep(1)">
+      <span class="step-num">1</span>
+      <span><span class="step-title">Dữ liệu &amp; Convert</span><span class="step-sub">Nạp CSV · Chia 80/20</span></span>
+    </button>
+    <button class="step-tab" id="tab-2" onclick="goStep(2)">
+      <span class="step-num">2</span>
+      <span><span class="step-title">Huấn luyện ID3</span><span class="step-sub">Cây · Gain · Tập luật</span></span>
+    </button>
+    <button class="step-tab" id="tab-3" onclick="goStep(3)">
+      <span class="step-num">3</span>
+      <span><span class="step-title">Kiểm thử &amp; Đánh giá</span><span class="step-sub">Độ chính xác · So sánh</span></span>
+    </button>
+    <button class="step-tab" id="tab-4" onclick="goStep(4)">
+      <span class="step-num">4</span>
+      <span><span class="step-title">Thử nghiệm thực tế</span><span class="step-sub">Nhập email tiếng Việt</span></span>
+    </button>
+  </div>
+</nav>
+
+<div class="container">
+  <div class="alert alert-err" id="alertErr"></div>
+  <div class="alert alert-ok" id="alertOk"></div>
+
+  <section class="panel active" id="panel-1">
+    <div class="card">
+      <div class="section-head">
+        <div>
+          <h2>Bước 1. Chọn bộ dữ liệu &amp; Chia tập Huấn luyện / Kiểm thử</h2>
+          <div class="section-sub">Chọn bộ 4.600 Email tiếng Việt (tự động Convert sang 57 đặc trưng số) hoặc bộ UCI Spambase khớp báo cáo Word.</div>
+        </div>
+      </div>
+
+      <div class="source-bar">
+        <div class="seg-group">
+          <button type="button" class="seg-btn active" id="seg-vi" onclick="selectPreset('vi_text')">
+            4.600 Email tiếng Việt (Convert → 57 số)
+          </button>
+          <button type="button" class="seg-btn" id="seg-sp" onclick="selectPreset('spambase')">
+            UCI Spambase (4.601 email · Báo cáo)
+          </button>
+          <label class="seg-btn" id="seg-up" for="csvFile" style="margin:0;">
+            <span id="uploadLabelText">Tải tệp CSV riêng…</span>
+          </label>
+          <input type="file" id="csvFile" accept=".csv,.data,.txt" class="hidden" onchange="onFilePicked()">
+        </div>
+
+        <button class="btn btn-primary" id="btnLoad" onclick="doLoadSplit()">
+          <span class="spinner" id="spLoad"></span>
+          <span>Nạp dữ liệu &amp; Chia tập</span>
+        </button>
+      </div>
+
+      <details class="quiet">
+        <summary>Tùy chỉnh tỷ lệ chia &amp; hạt giống (mặc định 80% Huấn luyện / 20% Kiểm thử, seed = 42)</summary>
+        <div class="details-body grid-2" style="max-width:560px;">
+          <div>
+            <label class="field-lbl">Tỷ lệ chia Huấn luyện / Kiểm thử</label>
+            <select id="testRatio">
+              <option value="0.2" selected>80% Huấn luyện / 20% Kiểm thử</option>
+              <option value="0.25">75% Huấn luyện / 25% Kiểm thử</option>
+              <option value="0.3">70% Huấn luyện / 30% Kiểm thử</option>
+              <option value="0.15">85% Huấn luyện / 15% Kiểm thử</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-lbl">Hạt giống ngẫu nhiên (Seed)</label>
+            <input type="number" id="splitSeed" value="42" min="0" step="1">
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <div id="step1Result" class="hidden">
+      <div class="card">
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="lbl">Tổng số email</div>
+            <div class="val" id="k-total">—</div>
+            <div class="sub" id="k-ratio">—</div>
+          </div>
+          <div class="kpi blue">
+            <div class="lbl">Tập Huấn luyện</div>
+            <div class="val" id="k-train">—</div>
+            <div class="sub" id="k-train-sub">—</div>
+          </div>
+          <div class="kpi orange">
+            <div class="lbl">Tập Kiểm thử</div>
+            <div class="val" id="k-test">—</div>
+            <div class="sub" id="k-test-sub">—</div>
+          </div>
+          <div class="kpi green">
+            <div class="lbl">Độ hỗn loạn gốc H(S)</div>
+            <div class="val" id="k-ent">—</div>
+            <div class="sub" id="k-meta">—</div>
+          </div>
+        </div>
+
+        <div class="tabs-bar">
+          <div class="sub-tabs hidden" id="viViewTabs">
+            <button class="sub-tab active" id="v1-text" onclick="switchDataView('text')">1. Văn bản tiếng Việt gốc</button>
+            <button class="sub-tab" id="v1-numeric" onclick="switchDataView('numeric')">2. Sau Convert (57 cột số)</button>
+            <button class="sub-tab" id="v1-discrete" onclick="switchDataView('discrete')">3. Sau Rời rạc hóa (ID3)</button>
+          </div>
+          <div id="spViewLabel" class="hidden" style="font-weight:700;font-size:.9rem;color:var(--navy);">
+            Bảng dữ liệu UCI Spambase (57 đặc trưng số + Nhãn)
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-outline btn-sm hidden" id="btnOpenSpecs" onclick="openSpecsModal()">
+              Xem 57 công thức Convert
+            </button>
+            <a class="btn btn-outline btn-sm hidden" id="btnDownloadConv" href="/api/download_converted_csv">
+              Tải CSV số
+            </a>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <div class="ctrl-group">
+            <select id="dsSplit" class="ctrl-select" onchange="loadDatasetRows(1)">
+              <option value="all" selected>Toàn bộ tệp</option>
+              <option value="train">Tập Huấn luyện (80%)</option>
+              <option value="test">Tập Kiểm thử (20%)</option>
+            </select>
+            <select id="dsLabel" class="ctrl-select" onchange="loadDatasetRows(1)">
+              <option value="all" selected>Tất cả nhãn</option>
+              <option value="spam">Chỉ Email rác</option>
+              <option value="ham">Chỉ Email hợp lệ</option>
+            </select>
+            <select id="dsCols" class="ctrl-select hidden" onchange="loadDatasetRows(1)">
+              <option value="compact" selected>10 cột tiêu biểu</option>
+              <option value="all">Tất cả 58 cột</option>
+            </select>
+            <span id="dsSearchWrap" class="ctrl-group hidden">
+              <input type="text" id="dsSearch" placeholder="Tìm từ khóa (vd: trúng thưởng, học phần…)" style="width:230px;padding:5px 10px;font-size:.79rem;" onkeydown="if(event.key==='Enter') loadDatasetRows(1)">
+              <button class="btn btn-outline btn-sm" onclick="loadDatasetRows(1)">Tìm</button>
+            </span>
+          </div>
+          <div class="ctrl-group">
+            <select id="dsPerPage" class="ctrl-select" onchange="loadDatasetRows(1)">
+              <option value="50" selected>50 dòng / trang</option>
+              <option value="200">200 dòng / trang</option>
+              <option value="all">Xem toàn bộ dòng</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="tbl-wrap" style="max-height:430px;">
+          <table>
+            <thead id="previewHead"></thead>
+            <tbody id="previewBody"></tbody>
+          </table>
+        </div>
+
+        <div class="pager">
+          <div id="dsPageInfo">—</div>
+          <div class="ctrl-group">
+            <button class="btn btn-outline btn-sm" id="pgFirst" onclick="loadDatasetRows(1)">«</button>
+            <button class="btn btn-outline btn-sm" id="pgPrev" onclick="loadDatasetRows(_dsPage - 1)">‹ Trước</button>
+            <span id="pgNumLabel" style="font-weight:700;color:var(--navy);padding:0 5px;">1 / 1</span>
+            <button class="btn btn-outline btn-sm" id="pgNext" onclick="loadDatasetRows(_dsPage + 1)">Sau ›</button>
+            <button class="btn btn-outline btn-sm" id="pgLast" onclick="loadDatasetRows(_dsTotalPages)">»</button>
+          </div>
+        </div>
+
+        <details class="quiet">
+          <summary>Xem ngưỡng rời rạc hóa (phân vị 1/3 và 2/3) &amp; giải thích cách tính số</summary>
+          <div class="details-body">
+            <div id="threshDetail" style="margin-bottom:8px;">—</div>
+            <div id="dsFormulaNote">—</div>
+          </div>
+        </details>
+
+        <div class="btn-row" style="justify-content:flex-end;margin-top:16px;">
+          <button class="btn btn-green" onclick="goStep(2)">Tiếp tục: Huấn luyện ID3 →</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-2">
+    <div class="card">
+      <div class="section-head">
+        <div>
+          <h2>Bước 2. Huấn luyện Cây quyết định ID3</h2>
+          <div class="section-sub" id="step2Sub">Xây dựng cây từ Tập Huấn luyện theo Entropy, Information Gain và sinh tập luật NẾU…THÌ…</div>
+        </div>
+        <div class="btn-row">
+          <select id="trainDepth" class="ctrl-select" style="padding:8px 12px !important;font-size:.84rem !important;">
+            <option value="12" selected>Độ sâu tối đa: 12 tầng (Khuyên dùng)</option>
+            <option value="8">Độ sâu tối đa: 8 tầng</option>
+            <option value="5">Độ sâu tối đa: 5 tầng</option>
+            <option value="3">Độ sâu tối đa: 3 tầng (Vẽ trọn cây)</option>
+            <option value="None">Không giới hạn độ sâu</option>
+          </select>
+          <button class="btn btn-primary" id="btnTrain" onclick="doTrain()">
+            <span class="spinner" id="spTrain"></span>
+            <span>Huấn luyện ID3</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="step2Result" class="hidden">
+      <div class="card">
+        <div class="kpi-grid">
+          <div class="kpi blue">
+            <div class="lbl">Độ chính xác (Train)</div>
+            <div class="val" id="m-acc">—</div>
+            <div class="sub" id="m-f1-sub">—</div>
+          </div>
+          <div class="kpi">
+            <div class="lbl">Tổng số nút</div>
+            <div class="val" id="m-nodes">—</div>
+            <div class="sub" id="m-time-sub">—</div>
+          </div>
+          <div class="kpi green">
+            <div class="lbl">Số nút lá (Tập luật)</div>
+            <div class="val" id="m-leaves">—</div>
+            <div class="sub">Luật NẾU…THÌ…</div>
+          </div>
+          <div class="kpi orange">
+            <div class="lbl">Độ sâu thực tế</div>
+            <div class="val" id="m-depth">—</div>
+            <div class="sub" id="m-root-sub">—</div>
+          </div>
+        </div>
+
+        <div class="tabs-bar">
+          <div class="sub-tabs">
+            <button class="sub-tab active" id="t2-tree" onclick="switchTrainTab('tree')">Sơ đồ Cây ID3</button>
+            <button class="sub-tab" id="t2-calc" onclick="switchTrainTab('calc')">Bảng tính Entropy &amp; Gain</button>
+            <button class="sub-tab" id="t2-rules" onclick="switchTrainTab('rules')">Tập Luật (NẾU…THÌ…)</button>
+          </div>
+          <div class="btn-row" id="treeActionsBar">
+            <button class="btn btn-outline btn-sm active" id="lv-2" onclick="changeTreeLevels(2)">2 tầng</button>
+            <button class="btn btn-outline btn-sm" id="lv-3" onclick="changeTreeLevels(3)">3 tầng</button>
+            <button class="btn btn-outline btn-sm" onclick="openFullTreeModal()">Toàn màn hình</button>
+            <button class="btn btn-outline btn-sm" onclick="downloadTreeSvg()">Tải SVG</button>
+          </div>
+        </div>
+
+        <div id="trainTab-tree">
+          <div class="tree-breadcrumbs hidden" id="treeBreadcrumbs"></div>
+          <div class="tree-legend">
+            <span class="leg-item"><span class="leg-dot" style="background:#fef3c7;border-color:#d97706;"></span>Nút gốc</span>
+            <span class="leg-item"><span class="leg-dot" style="background:#dbeafe;border-color:#2563eb;"></span>Nút điều kiện</span>
+            <span class="leg-item"><span class="leg-dot" style="background:#fee2e2;border-color:#dc2626;"></span>Lá: Email rác (+)</span>
+            <span class="leg-item"><span class="leg-dot" style="background:#dcfce7;border-color:#16a34a;"></span>Lá: Hợp lệ (−)</span>
+            <span class="leg-item"><span class="leg-dot" style="background:#f1f5f9;border-color:#64748b;border-style:dashed;"></span>Nhánh con (bấm để mở sâu)</span>
+          </div>
+          <div class="svg-canvas-wrap" id="treeSvgWrap"></div>
+        </div>
+
+        <div id="trainTab-calc" class="hidden">
+          <div class="toolbar">
+            <div style="font-size:.83rem;color:#334155;" id="slideFormulaSummary">—</div>
+            <div class="btn-row">
+              <button class="btn btn-outline btn-sm active" id="gt-top" onclick="setGainTableMode('top')">Top 15</button>
+              <button class="btn btn-outline btn-sm" id="gt-all" onclick="setGainTableMode('all')">Tất cả</button>
+            </div>
+          </div>
+          <div class="tbl-wrap" style="max-height:440px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Thuộc tính điều kiện (A)</th>
+                  <th>Các nhánh S<sub>v</sub>: [+, −] &amp; Entropy(S<sub>v</sub>)</th>
+                  <th>Info(S, A)</th>
+                  <th>Gain(S, A)</th>
+                  <th>Chọn</th>
+                </tr>
+              </thead>
+              <tbody id="gainTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="trainTab-rules" class="hidden">
+          <div class="chip-bar">
+            <button class="chip active" id="rf-all" onclick="filterRules('ALL', this)">Tất cả luật</button>
+            <button class="chip" id="rf-spam" onclick="filterRules('SPAM', this)">Luật Email rác</button>
+            <button class="chip" id="rf-ham" onclick="filterRules('HAM', this)">Luật Email hợp lệ</button>
+            <span id="ruleCountHint" style="font-size:.78rem;color:var(--muted);margin-left:auto;"></span>
+          </div>
+          <div id="rulesListWrap" style="max-height:450px;overflow-y:auto;padding-right:4px;"></div>
+        </div>
+
+        <div class="btn-row" style="justify-content:flex-end;margin-top:16px;">
+          <button class="btn btn-green" onclick="goStep(3)">Tiếp tục: Kiểm thử &amp; Đánh giá →</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-3">
+    <div class="card">
+      <div class="tabs-bar" style="margin-bottom:14px;">
+        <div class="sub-tabs">
+          <button class="sub-tab active" id="st-eval" onclick="switchTestTab('eval')">Đánh giá Tập Kiểm thử (20%)</button>
+          <button class="sub-tab" id="st-bench" onclick="switchTestTab('bench')">So sánh đa độ sâu &amp; Naive Bayes</button>
+        </div>
+        <div class="btn-row" id="evalActionBtns">
+          <label class="btn btn-outline btn-sm" for="testCsvFile" style="margin:0;">
+            <span id="testFileLabel">Nạp CSV Test riêng…</span>
+          </label>
+          <input type="file" id="testCsvFile" accept=".csv,.data,.txt" class="hidden" onchange="onTestFilePicked()">
+          <a class="btn btn-outline btn-sm hidden" id="btnDownloadCsv" href="/api/download_test_csv">Tải kết quả CSV</a>
+          <button class="btn btn-primary" id="btnEval" onclick="doEvaluate()">
+            <span class="spinner" id="spEval"></span>
+            <span>Chạy Kiểm thử</span>
+          </button>
+        </div>
+        <div class="btn-row hidden" id="benchActionBtns">
+          <button class="btn btn-primary" id="btnBench" onclick="doBenchmark()">
+            <span class="spinner" id="spBench"></span>
+            <span>Chạy So sánh (3, 5, 8, 12, Không giới hạn)</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="testTab-eval">
+        <div id="evalPlaceholder" style="text-align:center;padding:34px 12px;color:var(--muted);font-size:.88rem;">
+          Bấm <strong>Chạy Kiểm thử</strong> ở góc trên để đánh giá mô hình ID3 trên 20% Tập Kiểm thử chưa từng dùng khi học.
+        </div>
+
+        <div id="evalResult" class="hidden">
+          <div class="kpi-grid" id="evalMetricsGrid">
+            <div class="kpi blue"><div class="lbl">Độ chính xác chung</div><div class="val" id="e-acc">—</div><div class="sub" id="e-base-sub">—</div></div>
+            <div class="kpi"><div class="lbl">Precision (Lớp rác)</div><div class="val" id="e-pre">—</div><div class="sub" id="e-fp-sub">—</div></div>
+            <div class="kpi"><div class="lbl">Recall (Lớp rác)</div><div class="val" id="e-rec">—</div><div class="sub" id="e-fn-sub">—</div></div>
+            <div class="kpi green"><div class="lbl">Điểm tổng hợp F1</div><div class="val" id="e-f1">—</div><div class="sub" id="e-source-sub">—</div></div>
+          </div>
+
+          <div class="grid-eval">
+            <div>
+              <div class="chart-wrap">
+                <img id="evalCmImg" src="" alt="Ma trận nhầm lẫn" style="max-width:390px;">
+              </div>
+              <div id="classReportWrap" style="margin-top:14px;">
+                <div class="tbl-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Lớp phân loại</th>
+                        <th>Precision</th>
+                        <th>Recall</th>
+                        <th>F1</th>
+                        <th>Số mẫu</th>
+                      </tr>
+                    </thead>
+                    <tbody id="classReportBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div class="chip-bar">
+                <button class="chip active" onclick="filterSamples('ALL', this)">Tất cả</button>
+                <button class="chip" onclick="filterSamples('OK', this)">Dự đoán đúng</button>
+                <button class="chip" onclick="filterSamples('FP', this)">Chặn nhầm</button>
+                <button class="chip" onclick="filterSamples('FN', this)">Bỏ sót rác</button>
+                <span id="sampleCountHint" style="font-size:.77rem;color:var(--muted);margin-left:auto;"></span>
+              </div>
+              <div class="tbl-wrap" style="max-height:490px;">
+                <table>
+                  <thead id="sampleTableHead"></thead>
+                  <tbody id="sampleTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <details class="quiet">
+            <summary>Xem công thức tính Accuracy, Precision, Recall, F1</summary>
+            <div class="details-body">
+              • <strong>Accuracy</strong> = <code>(TP + TN) / Tổng số email</code> &nbsp;·&nbsp;
+              <strong>Precision</strong> = <code>TP / (TP + FP)</code> &nbsp;·&nbsp;
+              <strong>Recall</strong> = <code>TP / (TP + FN)</code> &nbsp;·&nbsp;
+              <strong>F1</strong> = <code>2 × P × R / (P + R)</code>.
+            </div>
+          </details>
+
+          <div class="btn-row" style="justify-content:flex-end;margin-top:16px;">
+            <button class="btn btn-green" onclick="goStep(4)">Tiếp tục: Thử nghiệm Email thực tế →</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="testTab-bench" class="hidden">
+        <div id="benchPlaceholder" style="text-align:center;padding:34px 12px;color:var(--muted);font-size:.88rem;">
+          Bấm <strong>Chạy So sánh</strong> để đối chiếu ID3 theo các độ sâu (3, 5, 8, 12, Không giới hạn), Mô hình cơ sở (KB0) và Naive Bayes tự cài đặt.
+        </div>
+
+        <div id="benchResult" class="hidden">
+          <div class="tbl-wrap" style="margin-bottom:16px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Độ sâu tối đa</th>
+                  <th>Số nút</th>
+                  <th>Sâu thực tế</th>
+                  <th>Acc (Train)</th>
+                  <th>Acc (Test)</th>
+                  <th>Precision</th>
+                  <th>Recall</th>
+                  <th>F1</th>
+                </tr>
+              </thead>
+              <tbody id="benchBody"></tbody>
+            </table>
+          </div>
+
+          <div class="tbl-wrap" style="margin-bottom:16px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Mô hình (100% thuật toán tự cài đặt)</th>
+                  <th>Accuracy</th>
+                  <th>Precision</th>
+                  <th>Recall</th>
+                  <th>F1</th>
+                </tr>
+              </thead>
+              <tbody id="compareBody"></tbody>
+            </table>
+          </div>
+
+          <div class="chart-wrap">
+            <img id="benchChartImg" src="" alt="Biểu đồ Độ chính xác" style="max-width:520px;">
+            <img id="benchCmImg" src="" alt="Ma trận nhầm lẫn tốt nhất" style="max-width:390px;">
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-4">
+    <div class="card">
+      <div class="section-head">
+        <div>
+          <h2>Bước 4. Thử nghiệm phân loại Email tiếng Việt thực tế</h2>
+          <div class="section-sub">Nhập email mới (hoặc chọn 1 mẫu bên dưới) → Convert sang đặc trưng số → Duyệt cây ID3 &amp; xem luật suy diễn.</div>
+        </div>
+        <div class="chip-bar" style="margin:0;">
+          <button class="chip" onclick="fillExample('spam1')">Mẫu Rác 1 (Trúng thưởng)</button>
+          <button class="chip" onclick="fillExample('spam2')">Mẫu Rác 2 (Vay vốn)</button>
+          <button class="chip" onclick="fillExample('ham1')">Mẫu Hợp lệ 1 (BTL HaUI)</button>
+          <button class="chip" onclick="fillExample('ham2')">Mẫu Hợp lệ 2 (Họp dự án)</button>
+        </div>
+      </div>
+
+      <div class="grid-2" id="viExtraInputs" style="margin-bottom:10px;">
+        <div>
+          <label class="field-lbl">Địa chỉ người gửi (tùy chọn)</label>
+          <input type="text" id="emailSender" placeholder="Ví dụ: daotao@haui.edu.vn hoặc khuyenmai88@nhanqua-vip.xyz">
+        </div>
+        <div>
+          <label class="field-lbl">Tiêu đề Email (tùy chọn)</label>
+          <input type="text" id="emailTitle" placeholder="Ví dụ: Thông báo lịch nộp bài tập lớn môn Trí tuệ nhân tạo">
+        </div>
+      </div>
+
+      <label class="field-lbl">Nội dung Email tiếng Việt</label>
+      <textarea id="emailText" placeholder="Nhập hoặc dán nội dung email cần kiểm tra, hoặc chọn nhanh 1 mẫu ở góc trên…"></textarea>
+
+      <div class="btn-row" style="margin-top:12px;">
+        <button class="btn btn-green" id="btnPredText" onclick="doPredict()">
+          <span class="spinner" id="spPredText"></span>
+          <span>Phân loại Email ngay</span>
+        </button>
+      </div>
+
+      <div id="predResultWrap" class="hidden" style="margin-top:20px;padding-top:18px;border-top:1px solid var(--border);">
+        <div class="verdict-box" id="verdictBox">
+          <div class="verdict-top">
+            <div class="big" id="verdictLabel">—</div>
+            <div style="font-size:.82rem;color:#475569;font-weight:600;" id="verdictSub">—</div>
+          </div>
+          <div class="verdict-rule" id="matchedRuleBox"></div>
+        </div>
+
+        <div class="grid-path">
+          <div>
+            <label class="field-lbl">Đường đi suy diễn trên Cây quyết định ID3</label>
+            <div class="svg-canvas-wrap" id="predPathSvgWrap"></div>
+          </div>
+          <div>
+            <label class="field-lbl">Các đặc trưng trích xuất từ Email</label>
+            <div class="tbl-wrap" style="max-height:460px;">
+              <table>
+                <thead>
+                  <tr><th>Đặc trưng</th><th>Giá trị số</th><th>Rời rạc</th></tr>
+                </thead>
+                <tbody id="activeFeatBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="modal-bg" id="pathModal" onclick="if(event.target===this) closeModal('pathModal')">
+  <div class="modal">
+    <div class="section-head">
+      <h2 id="modalTitle">Sơ đồ đường đi ID3</h2>
+      <button class="btn btn-outline btn-sm" onclick="closeModal('pathModal')">Đóng</button>
+    </div>
+    <div id="modalEmailPreview" class="email-preview-box hidden"></div>
+    <div class="svg-canvas-wrap" id="modalPathSvgWrap"></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="inspectEmailModal" onclick="if(event.target===this) closeModal('inspectEmailModal')">
+  <div class="modal">
+    <div class="section-head">
+      <h2 id="inspectModalTitle">Chi tiết Convert sang 57 đặc trưng số</h2>
+      <button class="btn btn-outline btn-sm" onclick="closeModal('inspectEmailModal')">Đóng</button>
+    </div>
+    <div id="inspectEmailContent" class="email-preview-box"></div>
+    <div class="tbl-wrap" style="max-height:430px;">
+      <table>
+        <thead>
+          <tr><th>#</th><th>Nhóm</th><th>Tên đặc trưng tiếng Việt</th><th>Công thức</th><th>Số</th><th>ID3</th></tr>
+        </thead>
+        <tbody id="inspectBreakdownBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="specsModal" onclick="if(event.target===this) closeModal('specsModal')">
+  <div class="modal">
+    <div class="section-head">
+      <h2>Danh mục 57 đặc trưng tiếng Việt &amp; Công thức Convert sang số</h2>
+      <button class="btn btn-outline btn-sm" onclick="closeModal('specsModal')">Đóng</button>
+    </div>
+    <div class="tbl-wrap" style="max-height:68vh;">
+      <table>
+        <thead>
+          <tr><th>#</th><th>Nhóm</th><th>Tên đặc trưng tiếng Việt</th><th>Công thức chuyển đổi</th><th>Rời rạc hóa</th></tr>
+        </thead>
+        <tbody id="viSpecsBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="fullTreeModal" onclick="if(event.target===this) closeModal('fullTreeModal')">
+  <div class="modal wide">
+    <div class="section-head">
+      <h2>Sơ đồ Cây quyết định ID3 — Toàn màn hình</h2>
+      <div class="btn-row">
+        <button class="btn btn-outline btn-sm" onclick="downloadTreeSvg()">Tải SVG</button>
+        <button class="btn btn-outline btn-sm" onclick="closeModal('fullTreeModal')">Đóng</button>
+      </div>
+    </div>
+    <div class="svg-canvas-wrap" id="fullTreeSvgWrap"></div>
+  </div>
+</div>
+
+<footer>Phân Loại Email Rác bằng Cây Quyết Định ID3 · Bài Tập Lớn Trí Tuệ Nhân Tạo</footer>
+
+<script>
+const EXAMPLES = {
+  spam1: {
+    sender: 'khuyenmai88@nhanqua-vip.xyz',
+    title: 'CHÚC MỪNG BẠN TRÚNG THƯỞNG 50.000.000 VNĐ MIỄN PHÍ 100%!!!',
+    body: 'Xin chúc mừng quý khách đã trúng thưởng giải đặc biệt 50 triệu đồng tiền mặt hoàn toàn miễn phí! Bấm ngay http://nhanqua-vip88.xyz/xac-nhan để đăng ký ngay, ưu đãi sắp hết hạn trong hôm nay! Bấm hủy đăng ký nếu không muốn nhận tin.'
+  },
+  spam2: {
+    sender: 'tuvanvay@taichinhnhanh.top',
+    title: 'HỖ TRỢ VAY VỐN NHANH 100 TRIỆU ĐỒNG — LÃI SUẤT 0%!!!',
+    body: 'Kính chào quý khách, hệ thống tài chính tự động duyệt hạn mức cho vay tín dụng 100 triệu đồng, giải ngân siêu tốc trong 5 phút bằng tiền mặt không cần thế chấp! Truy cập ngay http://taichinh-nhanh.click/dang-ky để nhận ưu đãi miễn phí hồ sơ duy nhất hôm nay hoặc bấm hủy đăng ký.'
+  },
+  ham1: {
+    sender: 'daotao@haui.edu.vn',
+    title: 'Thông báo lịch nộp bài tập lớn học phần Trí tuệ nhân tạo',
+    body: 'Kính gửi sinh viên, Phòng Đào tạo thông báo lịch nộp bài tập lớn và báo cáo đồ án vào 14:00 ngày 22/05/2026 tại phòng A1-302. Tài liệu chi tiết đính kèm tại https://qldt.haui.edu.vn/thong-bao. Trân trọng cảm ơn.'
+  },
+  ham2: {
+    sender: 'minhanh.nguyen@fpt.com.vn',
+    title: 'Lịch họp nhóm dự án tuần và gửi báo cáo tiến độ',
+    body: 'Kính gửi các đồng nghiệp tại phòng nghiên cứu công ty nội bộ, em xin gửi bản gốc báo cáo dữ liệu và bảng biểu cho cuộc họp dự án vào 14:00 buổi chiều ngày mai. Link tài liệu: https://drive.google.com/file/d/bao-cao-tuan. Nhờ anh/chị xem trước kế hoạch và phản hồi góp ý trước buổi hội thảo. Trân trọng cảm ơn.'
+  }
+};
+
+let _selectedPreset = 'vi_text';
+let _activeDatasetMode = 'vi_text';
+let _dsViewMode = 'text';
+let _testSamples = [];
+let _currentFilter = 'ALL';
+let _currentTreeLevels = 2;
+let _currentTreePath = [];
+let _lastTreeStruct = null;
+let _lastGainTable = null;
+let _gainTableMode = 'top';
+let _rulesList = [];
+let _ruleFilter = 'ALL';
+let _dsPage = 1;
+let _dsTotalPages = 1;
+
+function escXml(s) {
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function pct(v) { return (v * 100).toFixed(2) + '%'; }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function openSpecsModal() { document.getElementById('specsModal').classList.add('open'); }
+
+function showErr(msg) {
+  const el = document.getElementById('alertErr');
+  el.textContent = 'Lỗi: ' + msg;
+  el.style.display = 'block';
+  document.getElementById('alertOk').style.display = 'none';
+}
+function showOk(msg) {
+  const el = document.getElementById('alertOk');
+  el.textContent = msg;
+  el.style.display = 'block';
+  document.getElementById('alertErr').style.display = 'none';
+}
+function hideAlerts() {
+  document.getElementById('alertErr').style.display = 'none';
+  document.getElementById('alertOk').style.display = 'none';
+}
+function setSpin(btnId, spId, on) {
+  const btn = document.getElementById(btnId);
+  const sp = document.getElementById(spId);
+  if (btn) btn.disabled = on;
+  if (sp) sp.style.display = on ? 'inline-block' : 'none';
+}
+function updateStatusPills(dataText, dataReady, modelText, modelReady) {
+  if (dataText !== null) {
+    document.getElementById('pillDataText').textContent = dataText;
+    document.getElementById('pillData').classList.toggle('ready', !!dataReady);
+  }
+  if (modelText !== null) {
+    document.getElementById('pillModelText').textContent = modelText;
+    document.getElementById('pillModel').classList.toggle('ready', !!modelReady);
+  }
+}
+
+function goStep(n) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.step-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel-' + n).classList.add('active');
+  document.getElementById('tab-' + n).classList.add('active');
+  hideAlerts();
+}
+
+function selectPreset(preset) {
+  _selectedPreset = preset;
+  document.getElementById('csvFile').value = '';
+  document.getElementById('uploadLabelText').textContent = 'Tải tệp CSV riêng…';
+  document.getElementById('seg-vi').classList.toggle('active', preset === 'vi_text');
+  document.getElementById('seg-sp').classList.toggle('active', preset === 'spambase');
+  document.getElementById('seg-up').classList.remove('active');
+}
+
+function onFilePicked() {
+  const f = document.getElementById('csvFile').files[0];
+  if (!f) return;
+  _selectedPreset = 'upload';
+  document.getElementById('seg-vi').classList.remove('active');
+  document.getElementById('seg-sp').classList.remove('active');
+  document.getElementById('seg-up').classList.add('active');
+  document.getElementById('uploadLabelText').textContent = 'Tệp: ' + f.name;
+}
+
+function onTestFilePicked() {
+  const f = document.getElementById('testCsvFile').files[0];
+  document.getElementById('testFileLabel').textContent = f ? ('CSV: ' + f.name) : 'Nạp CSV Test riêng…';
+}
+
+function switchTestTab(name) {
+  document.getElementById('st-eval').classList.toggle('active', name === 'eval');
+  document.getElementById('st-bench').classList.toggle('active', name === 'bench');
+  document.getElementById('testTab-eval').classList.toggle('hidden', name !== 'eval');
+  document.getElementById('testTab-bench').classList.toggle('hidden', name !== 'bench');
+  document.getElementById('evalActionBtns').classList.toggle('hidden', name !== 'eval');
+  document.getElementById('benchActionBtns').classList.toggle('hidden', name !== 'bench');
+}
+
+function fillExample(key) {
+  const ex = EXAMPLES[key];
+  if (!ex) return;
+  document.getElementById('emailSender').value = ex.sender || '';
+  document.getElementById('emailTitle').value = ex.title || '';
+  document.getElementById('emailText').value = ex.body || '';
+}
+
+function renderDecisionTreeSVG(root) {
+  const nodeW = 166, nodeH = 66, gapX = 28, levelH = 128, padX = 46, padY = 28;
+  let leafIdx = 0;
+
+  function layout(node, depth) {
+    const item = { node, depth, children: [] };
+    if (node.type === 'node' && node.children && node.children.length > 0) {
+      item.children = node.children.map(ch => ({ edge_vi: ch.edge_vi, child: layout(ch.node, depth + 1) }));
+      const xs = item.children.map(c => c.child.x);
+      item.x = (xs[0] + xs[xs.length - 1]) / 2;
+    } else {
+      item.x = padX + leafIdx * (nodeW + gapX) + nodeW / 2;
+      leafIdx++;
+    }
+    item.y = padY + depth * levelH + nodeH / 2;
+    return item;
+  }
+
+  const laid = layout(root, 0);
+  let maxX = 0, maxY = 0;
+  function bounds(it) {
+    maxX = Math.max(maxX, it.x + nodeW / 2);
+    maxY = Math.max(maxY, it.y + nodeH / 2);
+    it.children.forEach(c => bounds(c.child));
+  }
+  bounds(laid);
+  const svgW = Math.max(760, Math.ceil(maxX + padX));
+  const svgH = Math.ceil(maxY + padY);
+
+  let edgesSvg = '', nodesSvg = '';
+  function drawRec(it) {
+    const x1 = it.x, y1 = it.y + nodeH / 2;
+    it.children.forEach(c => {
+      const ch = c.child;
+      const x2 = ch.x, y2 = ch.y - nodeH / 2;
+      const midY = (y1 + y2) / 2;
+      edgesSvg += `<path d="M ${x1} ${y1} C ${x1} ${midY}, ${x2} ${midY}, ${x2} ${y2 - 3}" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#arr)"/>`;
+      const lx = x1 + (x2 - x1) * 0.52, ly = midY;
+      const pillW = Math.max(50, c.edge_vi.length * 7.8 + 16);
+      edgesSvg += `
+        <rect x="${lx - pillW/2}" y="${ly - 11}" width="${pillW}" height="22" rx="11" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3"/>
+        <text x="${lx}" y="${ly + 4}" text-anchor="middle" font-size="11.2" font-weight="700" fill="#1e293b">${escXml(c.edge_vi)}</text>
+      `;
+      drawRec(ch);
+    });
+
+    const n = it.node;
+    const rx = it.x - nodeW / 2, ry = it.y - nodeH / 2;
+    let fill = '#dbeafe', stroke = '#2563eb', dash = '', titleColor = '#1e3a8a';
+    let line1 = '', line2 = '', line3 = '', clickAttr = '', cls = '';
+
+    if (n.type === 'leaf') {
+      const isSpam = n.label === 1;
+      fill = isSpam ? '#fee2e2' : '#dcfce7';
+      stroke = isSpam ? '#dc2626' : '#16a34a';
+      titleColor = isSpam ? '#991b1b' : '#166534';
+      line1 = n.label_vi;
+      line2 = `${n.samples} email`;
+      line3 = `[${n.spam}+, ${n.ham}−]`;
+    } else if (n.type === 'truncated') {
+      fill = '#f1f5f9'; stroke = '#64748b'; dash = 'stroke-dasharray="5,3"'; titleColor = '#334155';
+      line1 = n.attr_short + ' …';
+      line2 = `Còn ${n.subtree_nodes} nút (bấm mở)`;
+      line3 = `[${n.spam}+, ${n.ham}−]`;
+      cls = 'class="svg-clickable"';
+      clickAttr = `onclick="drillDownTree('${escXml((n.path || []).join(','))}')"`;
+    } else {
+      if (it.depth === 0) { fill = '#fef3c7'; stroke = '#d97706'; titleColor = '#92400e'; }
+      line1 = n.attr_short + '?';
+      line2 = `Gain = ${n.gain.toFixed(4)} · ${n.samples} mẫu`;
+      line3 = `[${n.spam}+, ${n.ham}−]`;
+    }
+
+    nodesSvg += `
+      <g ${cls} ${clickAttr}>
+        <title>${escXml(n.attr_vi || n.label_vi)} (${n.samples} mẫu: ${n.spam} rác, ${n.ham} hợp lệ)</title>
+        <rect x="${rx}" y="${ry}" width="${nodeW}" height="${nodeH}" rx="10" fill="${fill}" stroke="${stroke}" stroke-width="1.8" ${dash}/>
+        <text x="${it.x}" y="${ry + 22}" text-anchor="middle" font-size="12" font-weight="700" fill="${titleColor}">${escXml(line1)}</text>
+        <text x="${it.x}" y="${ry + 40}" text-anchor="middle" font-size="10.2" font-weight="600" fill="#334155">${escXml(line2)}</text>
+        <text x="${it.x}" y="${ry + 56}" text-anchor="middle" font-size="9.8" fill="#475569">${escXml(line3)}</text>
+      </g>
+    `;
+  }
+  drawRec(laid);
+
+  return `
+    <svg id="id3TreeSvg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${svgW} ${svgH}" style="width:100%;max-width:100%;height:auto;font-family:'Segoe UI',system-ui,sans-serif;">
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+        </marker>
+      </defs>
+      ${edgesSvg}
+      ${nodesSvg}
+    </svg>
+  `;
+}
+
+function renderDecisionPathSVG(steps, predLabel, leaf) {
+  const padX = 20, padY = 18;
+  const nodeW = 276, nodeH = 50, rowH = 88;
+  const mainX = padX + nodeW / 2;
+  const sibW = 160, sibH = 42;
+  const sibX = padX + nodeW + 72 + sibW / 2;
+  const hasSibs = steps.some(s => s.siblings && s.siblings.length > 0);
+  const svgW = hasSibs ? Math.ceil(sibX + sibW / 2 + padX) : Math.ceil(mainX + nodeW / 2 + padX);
+  const svgH = Math.ceil(padY + steps.length * rowH + nodeH + 10 + padY);
+
+  let svg = '';
+  steps.forEach((s, i) => {
+    const ry = padY + i * rowH, cy = ry + nodeH / 2;
+    const isRoot = (i === 0);
+    const fill = isRoot ? '#fef3c7' : '#dbeafe';
+    const stroke = isRoot ? '#d97706' : '#2563eb';
+    const tc = isRoot ? '#92400e' : '#1e3a8a';
+
+    svg += `
+      <rect x="${mainX - nodeW/2}" y="${ry}" width="${nodeW}" height="${nodeH}" rx="10" fill="${fill}" stroke="${stroke}" stroke-width="1.8"/>
+      <text x="${mainX}" y="${ry + 20}" text-anchor="middle" font-size="11.5" font-weight="700" fill="${tc}">Bước ${i+1}: ${escXml(s.attr_short)}</text>
+      <text x="${mainX}" y="${ry + 37}" text-anchor="middle" font-size="10" fill="#334155">Gain ${s.gain.toFixed(4)} · ${s.samples} mẫu</text>
+    `;
+
+    const nextTop = padY + (i + 1) * rowH, midY = (ry + nodeH + nextTop) / 2;
+    svg += `<line x1="${mainX}" y1="${ry + nodeH}" x2="${mainX}" y2="${nextTop - 4}" stroke="#2563eb" stroke-width="2.2" marker-end="url(#arrBlue)"/>`;
+    const badgeTxt = s.value_vi + (s.fallback ? ' (mặc định)' : '');
+    const pw = Math.max(54, badgeTxt.length * 7.5 + 16);
+    svg += `
+      <rect x="${mainX - pw/2}" y="${midY - 10}" width="${pw}" height="20" rx="10" fill="#2563eb"/>
+      <text x="${mainX}" y="${midY + 4}" text-anchor="middle" font-size="10.8" font-weight="700" fill="#ffffff">${escXml(badgeTxt)}</text>
+    `;
+
+    if (s.siblings && s.siblings.length > 0) {
+      const sb = s.siblings[0];
+      const sx = sibX, sy = cy + 20;
+      svg += `<path d="M ${mainX + nodeW/2} ${cy + 4} C ${mainX + nodeW/2 + 30} ${cy + 4}, ${sx - sibW/2 - 30} ${sy}, ${sx - sibW/2 - 4} ${sy}" fill="none" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="4,3" marker-end="url(#arrMuted)"/>`;
+      const elx = (mainX + nodeW/2 + sx - sibW/2) / 2, ely = (cy + 4 + sy) / 2 - 4;
+      const epw = Math.max(44, sb.edge_vi.length * 7 + 12);
+      svg += `
+        <rect x="${elx - epw/2}" y="${ely - 9}" width="${epw}" height="18" rx="9" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+        <text x="${elx}" y="${ely + 3.5}" text-anchor="middle" font-size="9.8" font-weight="600" fill="#64748b">${escXml(sb.edge_vi)}</text>
+      `;
+      const sbLine2 = sb.is_leaf ? `Nút lá (${sb.samples} mẫu)` : `Nhánh khác (${sb.subtree_nodes} nút)`;
+      svg += `
+        <rect x="${sx - sibW/2}" y="${sy - sibH/2}" width="${sibW}" height="${sibH}" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" stroke-dasharray="4,2"/>
+        <text x="${sx}" y="${sy - 3}" text-anchor="middle" font-size="10.3" font-weight="600" fill="#64748b">${escXml(sb.label_vi)}</text>
+        <text x="${sx}" y="${sy + 12}" text-anchor="middle" font-size="9.3" fill="#94a3b8">${escXml(sbLine2)}</text>
+      `;
+    }
+  });
+
+  const leafTop = padY + steps.length * rowH;
+  const isSpam = predLabel === 1;
+  const c0 = (leaf && leaf.counts && leaf.counts['0']) || 0;
+  const c1 = (leaf && leaf.counts && leaf.counts['1']) || 0;
+  svg += `
+    <rect x="${mainX - nodeW/2}" y="${leafTop}" width="${nodeW}" height="${nodeH + 6}" rx="11" fill="${isSpam ? '#fee2e2' : '#dcfce7'}" stroke="${isSpam ? '#dc2626' : '#16a34a'}" stroke-width="2.2"/>
+    <text x="${mainX}" y="${leafTop + 23}" text-anchor="middle" font-size="12.8" font-weight="800" fill="${isSpam ? '#991b1b' : '#166534'}">KẾT LUẬN: ${isSpam ? 'EMAIL RÁC' : 'EMAIL HỢP LỆ'}</text>
+    <text x="${mainX}" y="${leafTop + 42}" text-anchor="middle" font-size="10.2" font-weight="600" fill="#334155">Nút lá: [${c1}+, ${c0}−] (${c1} rác / ${c0} hợp lệ)</text>
+  `;
+
+  return `
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${svgW} ${svgH}" style="width:100%;max-width:${svgW}px;height:auto;font-family:'Segoe UI',system-ui,sans-serif;">
+      <defs>
+        <marker id="arrBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+        </marker>
+        <marker id="arrMuted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8"/>
+        </marker>
+      </defs>
+      ${svg}
+    </svg>
+  `;
+}
+
+function switchDataView(view) {
+  _dsViewMode = view;
+  ['text', 'numeric', 'discrete'].forEach(k => {
+    document.getElementById('v1-' + k).classList.toggle('active', k === view);
+  });
+  document.getElementById('dsCols').classList.toggle('hidden', view === 'text');
+  document.getElementById('dsSearchWrap').classList.toggle('hidden', view !== 'text');
+  loadDatasetRows(1);
+}
+
+async function openInspectEmail(origIdx) {
+  try {
+    const res = await fetch('/api/inspect_email/' + origIdx);
+    const d = await res.json();
+    if (!res.ok || d.error) { showErr(d.error || 'Lỗi tải chi tiết'); return; }
+
+    document.getElementById('inspectModalTitle').textContent = `Convert ${d.ma_email} (${d.label_vi}) → 57 đặc trưng số`;
+    document.getElementById('inspectEmailContent').innerHTML =
+      `<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px;">` +
+      `<span><strong>Người gửi:</strong> <code>${escXml(d.nguoi_gui)}</code></span>` +
+      `<span class="badge ${d.is_spam===1?'b-spam':'b-ham'}">${d.label_vi}</span></div>` +
+      `<div style="margin-bottom:4px;"><strong>Tiêu đề:</strong> ${escXml(d.tieu_de)}</div>` +
+      `<div><strong>Nội dung:</strong> ${escXml(d.noi_dung)}</div>`;
+
+    document.getElementById('inspectBreakdownBody').innerHTML = d.breakdown.map((b, i) => `
+      <tr class="${b.numeric > 0 ? 'best-row' : ''}">
+        <td>${i + 1}</td>
+        <td style="font-size:.74rem;color:var(--muted);">${escXml(b.group)}</td>
+        <td style="text-align:left;font-weight:600;">${escXml(b.name_vi)}</td>
+        <td style="text-align:left;font-size:.76rem;color:#475569;">${escXml(b.formula)}</td>
+        <td><strong>${b.numeric}</strong></td>
+        <td><span class="badge ${b.discrete==='co'||b.discrete==='2'?'b-spam':'b-ham'}">${escXml(b.discrete_vi)}</span></td>
+      </tr>
+    `).join('');
+    document.getElementById('inspectEmailModal').classList.add('open');
+  } catch (e) { showErr(e.message); }
+}
+
+async function doLoadSplit() {
+  hideAlerts();
+  setSpin('btnLoad', 'spLoad', true);
+  try {
+    const fd = new FormData();
+    const fileInput = document.getElementById('csvFile');
+    if (_selectedPreset === 'upload' && fileInput.files.length > 0) {
+      fd.append('file', fileInput.files[0]);
+      fd.append('preset', 'upload');
+    } else {
+      fd.append('preset', _selectedPreset === 'spambase' ? 'spambase' : 'vi_text');
+    }
+    fd.append('test_size', document.getElementById('testRatio').value);
+    fd.append('seed', document.getElementById('splitSeed').value || '42');
+
+    const res = await fetch('/api/load_split', { method: 'POST', body: fd });
+    const d = await res.json();
+    if (!res.ok || d.error) { showErr(d.error || 'Không nạp được dữ liệu'); return; }
+
+    _activeDatasetMode = d.dataset_mode;
+    const isVi = (d.dataset_mode === 'vi_text');
+
+    document.getElementById('k-total').textContent = d.total_rows.toLocaleString('vi-VN');
+    document.getElementById('k-ratio').textContent = `${d.total_spam} rác (${((d.total_spam/d.total_rows)*100).toFixed(1)}%) · ${d.total_ham} hợp lệ`;
+    document.getElementById('k-train').textContent = d.train_size.toLocaleString('vi-VN');
+    document.getElementById('k-train-sub').textContent = `${Math.round((1-d.test_ratio)*100)}% · [${d.spam_train}+, ${d.ham_train}−]`;
+    document.getElementById('k-test').textContent = d.test_size.toLocaleString('vi-VN');
+    document.getElementById('k-test-sub').textContent = `${Math.round(d.test_ratio*100)}% · [${d.spam_test}+, ${d.ham_test}−]`;
+    document.getElementById('k-ent').textContent = d.root_entropy;
+    document.getElementById('k-meta').textContent = isVi
+      ? `${d.num_features} đặc trưng · Convert ${d.convert_elapsed}s`
+      : `${d.num_features} đặc trưng số · ${d.elapsed}s`;
+
+    document.getElementById('threshDetail').innerHTML =
+      '<strong>Ngưỡng rời rạc hóa 3 mức (học từ tập Huấn luyện):</strong><br>' +
+      d.thresholds.map(t => `• ${escXml(t.name_vi)}: Thấp ≤ ${t.q1} | Trung bình ≤ ${t.q2} | Cao &gt; ${t.q2}`).join('<br>');
+    document.getElementById('dsFormulaNote').innerHTML = isVi
+      ? '<strong>Cách Convert:</strong> 48 cột từ khóa (%) = <code>100 × số lần xuất hiện / tổng số từ</code>; 6 cột đường dẫn/ký tự/người gửi; 3 cột chuỗi chữ in hoa. 54 cột đầu rời rạc hóa Có/Không, 3 cột chữ hoa chia 3 mức Thấp/TB/Cao.'
+      : '<strong>Dữ liệu UCI Spambase:</strong> 48 cột tần suất từ khóa (%), 6 cột tần suất ký tự đặc biệt (%), 3 cột chuỗi chữ in hoa. 54 cột đầu nhị phân hóa Có/Không, 3 cột chữ hoa chia 3 phân vị Thấp/TB/Cao.';
+
+    document.getElementById('viViewTabs').classList.toggle('hidden', !isVi);
+    document.getElementById('spViewLabel').classList.toggle('hidden', isVi);
+    document.getElementById('btnOpenSpecs').classList.toggle('hidden', !isVi);
+    document.getElementById('btnDownloadConv').classList.toggle('hidden', !isVi);
+    document.getElementById('viExtraInputs').classList.toggle('hidden', !isVi);
+
+    if (isVi) {
+      document.getElementById('viSpecsBody').innerHTML = (d.feature_specs || []).map((sp, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td style="font-size:.75rem;color:var(--muted);">${escXml(sp.group)}</td>
+          <td style="text-align:left;font-weight:600;">${escXml(sp.name_vi)}</td>
+          <td style="text-align:left;">${escXml(sp.formula)}</td>
+          <td>${escXml(sp.discretize)}</td>
+        </tr>
+      `).join('');
+    }
+
+    document.getElementById('step2Sub').textContent =
+      `Tập Huấn luyện: ${d.train_size.toLocaleString('vi-VN')} email ([${d.spam_train}+, ${d.ham_train}−]), ${d.num_features} thuộc tính · Thuật toán ID3 tự cài đặt.`;
+
+    document.getElementById('dsSplit').value = 'all';
+    document.getElementById('dsLabel').value = 'all';
+    document.getElementById('dsCols').value = 'compact';
+    document.getElementById('dsPerPage').value = '50';
+    document.getElementById('dsSearch').value = '';
+
+    document.getElementById('step1Result').classList.remove('hidden');
+    if (isVi) {
+      switchDataView('text');
+    } else {
+      _dsViewMode = 'numeric';
+      document.getElementById('dsCols').classList.remove('hidden');
+      document.getElementById('dsSearchWrap').classList.add('hidden');
+      await loadDatasetRows(1);
+    }
+
+    document.getElementById('tab-1').classList.add('done');
+    document.getElementById('tab-2').classList.remove('done');
+    document.getElementById('tab-3').classList.remove('done');
+    document.getElementById('step2Result').classList.add('hidden');
+    document.getElementById('evalResult').classList.add('hidden');
+    document.getElementById('evalPlaceholder').classList.remove('hidden');
+    document.getElementById('benchResult').classList.add('hidden');
+    document.getElementById('benchPlaceholder').classList.remove('hidden');
+
+    updateStatusPills(`${isVi ? 'Email TV' : 'Spambase'} (${d.train_size}/${d.test_size})`, true, 'Chưa huấn luyện', false);
+    showOk(isVi
+      ? `Đã nạp ${d.total_rows.toLocaleString('vi-VN')} email tiếng Việt, Convert sang ${d.num_features} đặc trưng số trong ${d.convert_elapsed}s.`
+      : `Đã nạp ${d.dataset_name} (${d.total_rows.toLocaleString('vi-VN')} email) và chia ${d.train_size} Train / ${d.test_size} Test.`);
+  } catch (e) {
+    showErr(e.message);
+  } finally {
+    setSpin('btnLoad', 'spLoad', false);
+  }
+}
+
+async function loadDatasetRows(page) {
+  if (page < 1) page = 1;
+  const split = document.getElementById('dsSplit').value;
+  const label = document.getElementById('dsLabel').value;
+  const cols  = document.getElementById('dsCols').value;
+  const per   = document.getElementById('dsPerPage').value;
+  const q     = (_dsViewMode === 'text') ? (document.getElementById('dsSearch').value || '') : '';
+
+  const tbody = document.getElementById('previewBody');
+  tbody.innerHTML = '<tr><td colspan="12" style="padding:18px;color:var(--muted);">Đang tải…</td></tr>';
+
+  try {
+    const url = `/api/dataset_rows?split=${split}&label=${label}&cols=${cols}&view=${_dsViewMode}&q=${encodeURIComponent(q)}&page=${page}&per_page=${per}`;
+    const res = await fetch(url);
+    const d = await res.json();
+    if (!res.ok || d.error) { showErr(d.error || 'Lỗi tải dữ liệu'); return; }
+
+    _dsPage = d.page;
+    _dsTotalPages = d.total_pages;
+
+    const extraHead = (d.view_mode === 'text') ? '<th>Chi tiết</th>' : '';
+    document.getElementById('previewHead').innerHTML =
+      '<tr><th>#</th>' + d.headers.map(h => `<th title="${escXml(h.full_vi)}">${escXml(h.vi)}</th>`).join('') + extraHead + '</tr>';
+
+    tbody.innerHTML = d.rows.map(r => {
+      const cells = d.headers.map(h => {
+        const val = r[h.key];
+        if (h.key === 'is_spam') return `<td><span class="badge ${val===1?'b-spam':'b-ham'}">${val===1?'Email rác':'Hợp lệ'}</span></td>`;
+        if (h.key === 'tieu_de') return `<td class="title-cell">${escXml(val)}</td>`;
+        if (h.key === 'noi_dung') {
+          const shortTxt = String(val || '').length > 140 ? String(val).slice(0, 140) + '…' : String(val || '');
+          return `<td class="text-cell" title="${escXml(val)}">${escXml(shortTxt)}</td>`;
+        }
+        if (h.key === 'nguoi_gui') return `<td style="font-size:.76rem;color:#475569;text-align:left;">${escXml(val)}</td>`;
+        if (d.view_mode === 'discrete' && (val === 'Có' || val === 'Cao')) return `<td><span class="badge b-spam">${escXml(val)}</span></td>`;
+        if (d.view_mode === 'discrete' && (val === 'Không' || val === 'Thấp')) return `<td style="color:#94a3b8;">${escXml(val)}</td>`;
+        return `<td>${escXml(val)}</td>`;
+      }).join('');
+      const extraBtn = (d.view_mode === 'text')
+        ? `<td><button class="btn btn-outline btn-sm" onclick="openInspectEmail(${r._orig})">Convert → Số</button></td>`
+        : '';
+      return `<tr><td style="color:var(--muted);">${r._stt}</td>${cells}${extraBtn}</tr>`;
+    }).join('') || '<tr><td colspan="12">Không có email phù hợp bộ lọc.</td></tr>';
+
+    const fromIdx = d.total === 0 ? 0 : (d.page - 1) * d.per_page + 1;
+    const toIdx = Math.min(d.total, fromIdx + d.rows.length - 1);
+    document.getElementById('dsPageInfo').textContent =
+      `Hiển thị ${fromIdx.toLocaleString('vi-VN')}–${toIdx.toLocaleString('vi-VN')} / ${d.total.toLocaleString('vi-VN')} email`;
+    document.getElementById('pgNumLabel').textContent = `${d.page} / ${d.total_pages}`;
+    document.getElementById('pgFirst').disabled = d.page <= 1;
+    document.getElementById('pgPrev').disabled  = d.page <= 1;
+    document.getElementById('pgNext').disabled  = d.page >= d.total_pages;
+    document.getElementById('pgLast').disabled  = d.page >= d.total_pages;
+  } catch (e) { showErr(e.message); }
+}
+
+function switchTrainTab(tab) {
+  ['tree', 'calc', 'rules'].forEach(k => {
+    document.getElementById('t2-' + k).classList.toggle('active', k === tab);
+    document.getElementById('trainTab-' + k).classList.toggle('hidden', k !== tab);
+  });
+  document.getElementById('treeActionsBar').classList.toggle('hidden', tab !== 'tree');
+}
+
+function renderBreadcrumbs(crumbs) {
+  const el = document.getElementById('treeBreadcrumbs');
+  if (!crumbs || crumbs.length === 0) { el.classList.add('hidden'); el.innerHTML = ''; return; }
+  el.classList.remove('hidden');
+  let html = `<button class="crumb-btn" onclick="drillDownTree('')">← Nút gốc</button>`;
+  crumbs.forEach(c => {
+    html += `<span style="color:#94a3b8;">›</span><button class="crumb-btn" onclick="drillDownTree('${escXml(c.path.join(','))}')">${escXml(c.attr_short)} = ${escXml(c.edge_vi)}</button>`;
+  });
+  el.innerHTML = html;
+}
+
+function setGainTableMode(mode) {
+  _gainTableMode = mode;
+  document.getElementById('gt-top').classList.toggle('active', mode === 'top');
+  document.getElementById('gt-all').classList.toggle('active', mode === 'all');
+  renderGainTable(_lastGainTable);
+}
+
+function renderGainTable(gt) {
+  if (!gt) return;
+  _lastGainTable = gt;
+  const best = gt.rows[0];
+  document.getElementById('slideFormulaSummary').innerHTML =
+    `<strong>Entropy(S) = ${gt.entropy_s.toFixed(4)}</strong> (${gt.total.toLocaleString('vi-VN')} mẫu: [${gt.pos}+, ${gt.neg}−])` +
+    (best ? ` · Chọn <strong>${escXml(best.attr_vi)}</strong> (Gain = <strong>${best.gain.toFixed(4)}</strong>)` : '');
+
+  const list = _gainTableMode === 'all' ? gt.rows : gt.rows.slice(0, 15);
+  document.getElementById('gainTableBody').innerHTML = list.map((r, i) => {
+    const brHtml = r.branches.map(b =>
+      `<span style="display:inline-block;margin:1px 3px;padding:2px 6px;background:#f1f5f9;border-radius:5px;font-size:.75rem;">` +
+      `<strong>${escXml(b.value_vi)}</strong>: [${b.pos}+, ${b.neg}−] (E=${b.entropy.toFixed(3)})</span>`
+    ).join('');
+    return `
+      <tr class="${i===0?'best-row':''}">
+        <td>${r.rank}</td>
+        <td style="text-align:left;font-weight:600;">${escXml(r.attr_vi)}</td>
+        <td style="text-align:left;">${brHtml}</td>
+        <td>${r.info.toFixed(4)}</td>
+        <td><strong style="color:${i===0?'var(--primary)':'inherit'};">${r.gain.toFixed(4)}</strong></td>
+        <td>${i===0 ? '<span class="badge b-ham">★ Nút chia</span>' : '—'}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function filterRules(kind, btn) {
+  _ruleFilter = kind;
+  ['rf-all', 'rf-spam', 'rf-ham'].forEach(id => document.getElementById(id).classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  renderRulesList();
+}
+
+function renderRulesList() {
+  let list = _rulesList || [];
+  if (_ruleFilter === 'SPAM') list = list.filter(r => r.label === 1);
+  else if (_ruleFilter === 'HAM') list = list.filter(r => r.label === 0);
+  document.getElementById('ruleCountHint').textContent = `${list.length} / ${_rulesList.length} luật`;
+
+  document.getElementById('rulesListWrap').innerHTML = list.map(r => {
+    const isSpam = r.label === 1;
+    const condHtml = r.conditions.map(c => `<strong>${escXml(c.attr_short)}</strong> = <em>${escXml(c.value_vi)}</em>`).join(' <span class="kw-and">VÀ</span> ');
+    return `
+      <div class="rule-card ${isSpam ? 'spam' : 'ham'}">
+        <div style="display:flex;justify-content:space-between;gap:8px;margin-bottom:2px;">
+          <strong>Luật #${r.rule_id}</strong>
+          <span style="font-size:.75rem;color:var(--muted);">${r.samples} mẫu ([${r.pos}+, ${r.neg}−])</span>
+        </div>
+        <div><span class="kw-if">NẾU</span> ${condHtml || '(Gốc)'} <span class="kw-then">THÌ</span> <span class="badge ${isSpam ? 'b-spam' : 'b-ham'}">${r.label_vi}</span></div>
+      </div>
+    `;
+  }).join('') || '<div style="padding:14px;color:var(--muted);">Không có luật nào.</div>';
+}
+
+async function doTrain() {
+  hideAlerts();
+  setSpin('btnTrain', 'spTrain', true);
+  try {
+    const res = await fetch('/api/train', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ max_depth: document.getElementById('trainDepth').value }),
+    });
+    const d = await res.json();
+    if (!res.ok || d.error) { showErr(d.error || 'Lỗi huấn luyện'); return; }
+
+    const m = d.model_info;
+    document.getElementById('m-acc').textContent = pct(m.train_acc);
+    document.getElementById('m-f1-sub').textContent = `F1 = ${pct(m.train_f1)}`;
+    document.getElementById('m-nodes').textContent = m.num_nodes;
+    document.getElementById('m-time-sub').textContent = `Huấn luyện ${m.elapsed}s`;
+    document.getElementById('m-leaves').textContent = m.num_leaves;
+    document.getElementById('m-depth').textContent = m.tree_depth;
+    document.getElementById('m-root-sub').textContent = `Gốc: ${m.root_attr_vi}`;
+
+    _currentTreeLevels = Math.min(3, d.draw_levels);
+    _currentTreePath = [];
+    document.getElementById('lv-2').classList.toggle('active', _currentTreeLevels === 2);
+    document.getElementById('lv-3').classList.toggle('active', _currentTreeLevels === 3);
+
+    _lastTreeStruct = d.tree_struct;
+    renderBreadcrumbs([]);
+    document.getElementById('treeSvgWrap').innerHTML = renderDecisionTreeSVG(_lastTreeStruct);
+
+    renderGainTable(d.gain_table);
+    _rulesList = d.rules_list || [];
+    document.getElementById('rf-all').textContent = `Tất cả (${_rulesList.length})`;
+    document.getElementById('rf-spam').textContent = `Email rác (${_rulesList.filter(r=>r.label===1).length})`;
+    document.getElementById('rf-ham').textContent = `Hợp lệ (${_rulesList.filter(r=>r.label===0).length})`;
+    filterRules('ALL', document.getElementById('rf-all'));
+    switchTrainTab('tree');
+
+    document.getElementById('step2Result').classList.remove('hidden');
+    document.getElementById('tab-2').classList.add('done');
+    updateStatusPills(null, null, `ID3 (sâu ${m.tree_depth} · ${m.num_nodes} nút)`, true);
+    showOk(`Huấn luyện xong trong ${m.elapsed}s (${m.num_nodes} nút, ${_rulesList.length} luật phân lớp).`);
+  } catch (e) { showErr(e.message); }
+  finally { setSpin('btnTrain', 'spTrain', false); }
+}
+
+async function fetchTreeView(levels, pathStr) {
+  try {
+    const res = await fetch(`/api/tree_view?levels=${levels}&path=${encodeURIComponent(pathStr || '')}`);
+    const d = await res.json();
+    if (!d.ok) return;
+    _currentTreeLevels = d.draw_levels;
+    _currentTreePath = d.current_path || [];
+    document.getElementById('lv-2').classList.toggle('active', _currentTreeLevels === 2);
+    document.getElementById('lv-3').classList.toggle('active', _currentTreeLevels === 3);
+    _lastTreeStruct = d.tree_struct;
+    renderBreadcrumbs(d.breadcrumbs);
+    document.getElementById('treeSvgWrap').innerHTML = renderDecisionTreeSVG(_lastTreeStruct);
+    if (d.gain_table) renderGainTable(d.gain_table);
+  } catch (e) { showErr(e.message); }
+}
+function changeTreeLevels(lv) { fetchTreeView(lv, _currentTreePath.join(',')); }
+function drillDownTree(pathStr) { fetchTreeView(_currentTreeLevels, pathStr); }
+function openFullTreeModal() {
+  if (!_lastTreeStruct) return;
+  document.getElementById('fullTreeSvgWrap').innerHTML = renderDecisionTreeSVG(_lastTreeStruct);
+  document.getElementById('fullTreeModal').classList.add('open');
+}
+function downloadTreeSvg() {
+  const svgEl = document.getElementById('id3TreeSvg');
+  if (!svgEl) return;
+  const blob = new Blob([svgEl.outerHTML], { type: 'image/svg+xml;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `cay_quyet_dinh_id3.svg`;
+  a.click();
+}
+
+async function doEvaluate() {
+  hideAlerts();
+  setSpin('btnEval', 'spEval', true);
+  try {
+    const fd = new FormData();
+    const tf = document.getElementById('testCsvFile');
+    if (tf.files.length > 0) fd.append('file', tf.files[0]);
+
+    const res = await fetch('/api/evaluate', { method: 'POST', body: fd });
+    const d = await res.json();
+    if (!res.ok || d.error) { showErr(d.error || 'Lỗi kiểm thử'); return; }
+
+    if (d.has_labels && d.metrics) {
+      document.getElementById('evalMetricsGrid').classList.remove('hidden');
+      document.getElementById('e-acc').textContent = pct(d.metrics.accuracy);
+      document.getElementById('e-base-sub').textContent = `Cơ sở KB0: ${pct(d.baseline_acc)}`;
+      document.getElementById('e-pre').textContent = pct(d.metrics.precision);
+      document.getElementById('e-fp-sub').textContent = `Chặn nhầm (FP): ${d.metrics.fp}`;
+      document.getElementById('e-rec').textContent = pct(d.metrics.recall);
+      document.getElementById('e-fn-sub').textContent = `Bỏ sót rác (FN): ${d.metrics.fn}`;
+      document.getElementById('e-f1').textContent = pct(d.metrics.f1);
+      document.getElementById('e-source-sub').textContent = `${d.total} mẫu · ${d.elapsed}s`;
+      document.getElementById('evalCmImg').src = 'data:image/png;base64,' + d.confusion_img;
+      document.getElementById('evalCmImg').classList.remove('hidden');
+      if (d.class_report) {
+        document.getElementById('classReportWrap').classList.remove('hidden');
+        document.getElementById('classReportBody').innerHTML = d.class_report.map((r, i) => `
+          <tr class="${i >= 2 ? 'best-row' : ''}">
+            <td style="text-align:left;font-weight:600;">${escXml(r.name)}</td>
+            <td>${pct(r.precision)}</td>
+            <td>${pct(r.recall)}</td>
+            <td><strong>${pct(r.f1)}</strong></td>
+            <td>${r.support}</td>
+          </tr>
+        `).join('');
+      }
+    } else {
+      document.getElementById('evalMetricsGrid').classList.add('hidden');
+      document.getElementById('classReportWrap').classList.add('hidden');
+      document.getElementById('evalCmImg').classList.add('hidden');
+    }
+
+    _testSamples = d.samples || [];
+    _currentFilter = 'ALL';
+    document.querySelectorAll('#testTab-eval .chip').forEach((b, i) => b.classList.toggle('active', i === 0));
+    renderSampleRows();
+
+    document.getElementById('evalPlaceholder').classList.add('hidden');
+    document.getElementById('evalResult').classList.remove('hidden');
+    document.getElementById('btnDownloadCsv').classList.remove('hidden');
+    document.getElementById('tab-3').classList.add('done');
+    showOk(`Hoàn tất kiểm thử ${d.total} email trong ${d.elapsed}s.`);
+  } catch (e) { showErr(e.message); }
+  finally { setSpin('btnEval', 'spEval', false); }
+}
+
+function filterSamples(kind, btn) {
+  _currentFilter = kind;
+  document.querySelectorAll('#testTab-eval .chip').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  renderSampleRows();
+}
+
+function renderSampleRows() {
+  let list = _testSamples;
+  if (_currentFilter === 'OK') list = list.filter(r => r.status === 'TP' || r.status === 'TN');
+  else if (_currentFilter === 'FP') list = list.filter(r => r.status === 'FP');
+  else if (_currentFilter === 'FN') list = list.filter(r => r.status === 'FN');
+
+  const isVi = (_activeDatasetMode === 'vi_text');
+  document.getElementById('sampleTableHead').innerHTML = isVi
+    ? '<tr><th>#</th><th>Tiêu đề Email</th><th>Thực tế</th><th>Dự đoán</th><th>Nhánh</th></tr>'
+    : '<tr><th>#</th><th>Thực tế</th><th>Dự đoán</th><th>Kết quả</th><th>Nhánh</th></tr>';
+
+  document.getElementById('sampleTableBody').innerHTML = list.map(r => {
+    const tBadge = r.true === null ? '—' : `<span class="badge ${r.true===1?'b-spam':'b-ham'}">${r.true===1?'Rác':'Hợp lệ'}</span>`;
+    const pBadge = `<span class="badge ${r.pred===1?'b-spam':'b-ham'}">${r.pred===1?'Rác':'Hợp lệ'}</span>`;
+    const sCls = r.status === 'FP' ? 'b-fp' : (r.status === 'FN' ? 'b-fn' : 'b-tp');
+    if (isVi) {
+      const titleShort = String(r.tieu_de || '').length > 52 ? String(r.tieu_de).slice(0, 52) + '…' : String(r.tieu_de || '');
+      return `
+        <tr>
+          <td style="color:var(--muted);">${r.stt}</td>
+          <td class="title-cell" title="${escXml(r.tieu_de || '')}">${escXml(titleShort)}</td>
+          <td>${tBadge}</td>
+          <td>${pBadge}</td>
+          <td><button class="btn btn-outline btn-sm" onclick="openPathModal(${r.stt - 1})">${r.path_len} bước</button></td>
+        </tr>
+      `;
+    }
+    return `
+      <tr>
+        <td style="color:var(--muted);">${r.stt}</td>
+        <td>${tBadge}</td>
+        <td>${pBadge}</td>
+        <td><span class="badge ${sCls}">${r.status_vi}</span></td>
+        <td><button class="btn btn-outline btn-sm" onclick="openPathModal(${r.stt - 1})">${r.path_len} bước</button></td>
+      </tr>
+    `;
+  }).join('');
+  document.getElementById('sampleCountHint').textContent = `${list.length} / ${_testSamples.length} email`;
+}
+
+function openPathModal(idx) {
+  const r = _testSamples[idx];
+  if (!r) return;
+  const thucTe = r.true === null ? '—' : (r.true === 1 ? 'Email rác' : 'Hợp lệ');
+  const duDoan = r.pred === 1 ? 'Email rác' : 'Hợp lệ';
+  document.getElementById('modalTitle').textContent =
+    `Mẫu ${r.ma_email ? r.ma_email : '#' + r.stt} · Thực tế: ${thucTe} · Dự đoán: ${duDoan}`;
+
+  const previewEl = document.getElementById('modalEmailPreview');
+  if (r.tieu_de || r.noi_dung) {
+    previewEl.innerHTML =
+      `<div><strong>Người gửi:</strong> <code>${escXml(r.nguoi_gui || '')}</code></div>` +
+      `<div style="margin-top:3px;"><strong>Tiêu đề:</strong> ${escXml(r.tieu_de || '')}</div>` +
+      `<div style="margin-top:3px;"><strong>Nội dung:</strong> ${escXml(r.noi_dung || '')}</div>`;
+    previewEl.classList.remove('hidden');
+  } else {
+    previewEl.classList.add('hidden');
+  }
+  document.getElementById('modalPathSvgWrap').innerHTML = renderDecisionPathSVG(r.path, r.pred, r.leaf);
+  document.getElementById('pathModal').classList.add('open');
+}
+
+async function doBenchmark() {
+  hideAlerts();
+  setSpin('btnBench', 'spBench', true);
+  try {
+    const res = await fetch('/api/benchmark', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ depths: '3, 5, 8, 12, None' }),
+    });
+    const d = await res.json();
+    if (!res.ok || d.error) { showErr(d.error || 'Lỗi chạy so sánh'); return; }
+
+    const bestF1 = d.best.f1;
+    document.getElementById('benchBody').innerHTML = d.rows.map(r => `
+      <tr class="${r.f1 === bestF1 ? 'best-row' : ''}">
+        <td>${r.max_depth_vi}${r.f1 === bestF1 ? ' ★' : ''}</td>
+        <td>${r.num_nodes}</td>
+        <td>${r.tree_depth}</td>
+        <td>${pct(r.train_acc)}</td>
+        <td>${pct(r.test_acc)}</td>
+        <td>${pct(r.precision)}</td>
+        <td>${pct(r.recall)}</td>
+        <td><strong>${pct(r.f1)}</strong></td>
+      </tr>
+    `).join('');
+
+    const fullRow = d.rows.find(r => r.max_depth === 'None');
+    const compRows = [
+      ['Mô hình cơ sở (KB0) — Luôn đoán Hợp lệ', pct(d.baseline.acc), '—', pct(d.baseline.recall), pct(d.baseline.f1)],
+      [`ID3 tự cài đặt (Tốt nhất: độ sâu ${d.best.max_depth_vi})`, pct(d.best.test_acc), pct(d.best.precision), pct(d.best.recall), `<strong>${pct(d.best.f1)}</strong>`],
+    ];
+    if (fullRow && fullRow.max_depth !== d.best.max_depth) {
+      compRows.push(['ID3 tự cài đặt (Không giới hạn)', pct(fullRow.test_acc), pct(fullRow.precision), pct(fullRow.recall), pct(fullRow.f1)]);
+    }
+    compRows.push(['Naive Bayes dạng Gauss (tự cài đặt)', pct(d.naive_bayes.acc), pct(d.naive_bayes.precision), pct(d.naive_bayes.recall), pct(d.naive_bayes.f1)]);
+
+    document.getElementById('compareBody').innerHTML = compRows.map((r, i) =>
+      `<tr class="${i===1?'best-row':''}"><td style="text-align:left;">${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td></tr>`
+    ).join('');
+
+    document.getElementById('benchChartImg').src = 'data:image/png;base64,' + d.chart;
+    document.getElementById('benchCmImg').src = 'data:image/png;base64,' + d.confusion;
+    document.getElementById('benchPlaceholder').classList.add('hidden');
+    document.getElementById('benchResult').classList.remove('hidden');
+    showOk(`Hoàn tất đối chiếu trong ${d.elapsed}s · Tốt nhất: độ sâu ${d.best.max_depth_vi} (F1 = ${pct(d.best.f1)}).`);
+  } catch (e) { showErr(e.message); }
+  finally { setSpin('btnBench', 'spBench', false); }
+}
+
+async function doPredict() {
+  hideAlerts();
+  setSpin('btnPredText', 'spPredText', true);
+  try {
+    const res = await fetch('/api/predict_realtime', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        mode: 'text',
+        sender: document.getElementById('emailSender').value,
+        title: document.getElementById('emailTitle').value,
+        text: document.getElementById('emailText').value,
+      }),
+    });
+    const d = await res.json();
+    if (!res.ok || d.error) { showErr(d.error || 'Lỗi dự đoán'); return; }
+
+    const isSpam = d.prediction === 1;
+    document.getElementById('verdictBox').className = 'verdict-box ' + (isSpam ? 'spam' : 'ham');
+    document.getElementById('verdictLabel').textContent = d.label;
+    const c0 = (d.leaf.counts && d.leaf.counts['0']) || 0;
+    const c1 = (d.leaf.counts && d.leaf.counts['1']) || 0;
+    document.getElementById('verdictSub').textContent = `Duyệt ${d.path.length} bước · Nút lá [${c1}+, ${c0}−]`;
+
+    const ruleTag = d.matched_rule_id ? `Luật #${d.matched_rule_id}: ` : '';
+    const condHtml = d.path.map(s => `<strong>${escXml(s.attr_short)}</strong> = <em>${escXml(s.value_vi)}</em>`).join(' <span class="kw-and">VÀ</span> ');
+    document.getElementById('matchedRuleBox').innerHTML =
+      `<strong>${ruleTag}</strong><span class="kw-if">NẾU</span> ${condHtml} <span class="kw-then">THÌ</span> ` +
+      `<span class="badge ${isSpam ? 'b-spam' : 'b-ham'}">${escXml(d.label_short)}</span>`;
+
+    document.getElementById('predPathSvgWrap').innerHTML = renderDecisionPathSVG(d.path, d.prediction, d.leaf);
+    document.getElementById('activeFeatBody').innerHTML = d.active_features.map(f => `
+      <tr>
+        <td style="text-align:left;font-weight:600;">${escXml(f.name_vi)}</td>
+        <td>${f.raw}</td>
+        <td><span class="badge ${f.discrete==='co'||f.discrete==='2'?'b-spam':'b-ham'}">${escXml(f.discrete_vi)}</span></td>
+      </tr>
+    `).join('') || '<tr><td colspan="3">Không có đặc trưng khác 0</td></tr>';
+
+    document.getElementById('predResultWrap').classList.remove('hidden');
+    document.getElementById('tab-4').classList.add('done');
+  } catch (e) { showErr(e.message); }
+  finally { setSpin('btnPredText', 'spPredText', false); }
+}
+</script>
+</body>
+</html>
